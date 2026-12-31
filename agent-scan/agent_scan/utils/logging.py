@@ -31,15 +31,19 @@ logger.add(
     format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{line}</cyan> | <cyan>{message}</cyan>",
 )
 
-# 2. 添加文件输出 (File)
-logger.add(
-    os.path.join(base_dir, "logs", f"agent-scan_{time.strftime('%Y-%m-%d-%H-%M-%S')}.log"),
-    rotation="10 MB",
-    retention="10 days",
-    level="DEBUG",
-    format="{time:YYYY-MM-DD HH:mm:ss} | {level} | {name}:{line} | {message}",
-    mode="w",  # 每次运行时覆盖旧日志
-)
+# 文件日志可通过统一环境变量 AIG_FILE_LOG=0 关闭。
+_file_log_enabled = os.getenv("AIG_FILE_LOG", "1").strip().lower() not in {
+    "0", "false", "no", "off"
+}
+if _file_log_enabled:
+    logger.add(
+        os.path.join(base_dir, "logs", f"agent-scan_{time.strftime('%Y-%m-%d-%H-%M-%S')}.log"),
+        rotation="10 MB",
+        retention="10 days",
+        level="DEBUG",
+        format="{time:YYYY-MM-DD HH:mm:ss} | {level} | {name}:{line} | {message}",
+        mode="w",  # 每次运行时覆盖旧日志
+    )
 if __name__ == '__main__':
     # 设置日志级别
     # 输出日志

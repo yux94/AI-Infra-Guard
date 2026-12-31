@@ -18,10 +18,12 @@ chmod 755 /ai-infra-guard/db || warn_or_continue "Skip permission change on moun
 chmod 755 /ai-infra-guard/uploads || warn_or_continue "Skip permission change on mounted volume"
 chmod 755 /ai-infra-guard/logs || warn_or_continue "Skip permission change on mounted volume"
 
-# 创建日志文件
-echo 初始化日志文件...
-touch /ai-infra-guard/logs/trpc.log
-chmod 644 /ai-infra-guard/logs/trpc.log
+# AIG_FILE_LOG=0 时不创建本地 trpc 文件日志；控制台日志仍保留。
+if [[ "${AIG_FILE_LOG:-1}" != "0" && "${AIG_FILE_LOG,,}" != "false" && "${AIG_FILE_LOG,,}" != "no" && "${AIG_FILE_LOG,,}" != "off" ]]; then
+  echo 初始化日志文件...
+  touch /ai-infra-guard/logs/trpc.log
+  chmod 644 /ai-infra-guard/logs/trpc.log
+fi
 
 echo 启动AI-Infra-Guard Web 服务...
 exec ./ai-infra-guard webserver --server 0.0.0.0:8088

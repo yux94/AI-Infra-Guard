@@ -19,6 +19,7 @@
 import time
 from pathlib import Path
 import argparse
+import os
 
 from cli.aig_logger import logger
 from cli.aig_logger import (
@@ -31,8 +32,12 @@ from cli.red_team_runner import RedTeamRunner
 from cli.tool_scanner_cli import handle_tool_scanning
 
 
-# logger config
-logger.add(f"logs/red_team_{{time:YYYY-MM-DD_HH-mm-ss}}.log", level="DEBUG", enqueue=True, retention="7 days")
+# File logging can be disabled for all A.I.G scanners with AIG_FILE_LOG=0.
+_file_log_enabled = os.getenv("AIG_FILE_LOG", "1").strip().lower() not in {
+    "0", "false", "no", "off"
+}
+if _file_log_enabled:
+    logger.add(f"logs/red_team_{{time:YYYY-MM-DD_HH-mm-ss}}.log", level="DEBUG", enqueue=True, retention="7 days")
 
 # 全局插件管理器
 plugin_manager = PluginManager()

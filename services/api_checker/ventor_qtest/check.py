@@ -19,24 +19,26 @@ import logging
 import os
 from datetime import datetime
 
-_LOG_DIR = "log"
-os.makedirs(_LOG_DIR, exist_ok=True)
-
 _LOGGING_FMT = "[%(asctime)s][%(levelname)s][%(threadName)s][%(name)s:%(lineno)d] %(message)s"
 _LOGGING_DATE_FMT = "%Y-%m-%d %H:%M:%S"
-_LOG_FILE = os.path.join(
-    _LOG_DIR,
-    f"seqcheck_{datetime.now():%Y-%m-%d_%H-%M-%S}.log"
-)
+_file_log_enabled = os.getenv("AIG_FILE_LOG", "1").strip().lower() not in {
+    "0", "false", "no", "off"
+}
+_handlers = [logging.StreamHandler()]
+if _file_log_enabled:
+    _LOG_DIR = "log"
+    os.makedirs(_LOG_DIR, exist_ok=True)
+    _LOG_FILE = os.path.join(
+        _LOG_DIR,
+        f"seqcheck_{datetime.now():%Y-%m-%d_%H-%M-%S}.log"
+    )
+    _handlers.insert(0, logging.FileHandler(_LOG_FILE, encoding="utf-8"))
 
 logging.basicConfig(
     level=logging.INFO,
     format=_LOGGING_FMT,
     datefmt=_LOGGING_DATE_FMT,
-    handlers=[
-        logging.FileHandler(_LOG_FILE, encoding="utf-8"),
-        logging.StreamHandler()
-    ]
+    handlers=_handlers,
 )
 
 # 抑制第三方库过吵

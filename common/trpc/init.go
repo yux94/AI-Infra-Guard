@@ -19,11 +19,26 @@
 package trpc
 
 import (
+	"fmt"
+	"os"
+	"strings"
+
+	"gopkg.in/yaml.v3"
 	"trpc.group/trpc-go/trpc-go"
 )
 
 // InitTrpc 初始化trpc-go
 func InitTrpc(configPath string) error {
+	cleanup := func() {}
+	if !fileLoggingEnabled() {
+		var err error
+		configPath, cleanup, err = configWithoutFileLogger(configPath)
+		if err != nil {
+			return fmt.Errorf("disable trpc file logger: %w", err)
+		}
+	}
+	defer cleanup()
+
 	// 加载全局配置
 	err := trpc.LoadGlobalConfig(configPath)
 	if err != nil {
@@ -34,6 +49,66 @@ func InitTrpc(configPath string) error {
 	_ = trpc.NewServer()
 
 	return nil
+}
+
+func fileLoggingEnabled() bool {
+	value := strings.ToLower(strings.TrimSpace(os.Getenv("AIG_FILE_LOG")))
+	return value != "0" && value != "false" && value != "no" && value != "off"
+}
+
+// configWithoutFileLogger loads the normal tRPC config after removing only
+// file writers. Console logging remains enabled when AIG_FILE_LOG is disabled.
+func configWithoutFileLogger(configPath string) (string, func(), error) {
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		return "", func() {}, err
+	}
+	var config map[string]interface{}
+	if err := yaml.Unmarshal(data, &config); err != nil {
+		return "", func() {}, err
+	}
+	plugins, ok := config["plugins"].(map[string]interface{})
+	if !ok {
+		return "", func() {}, fmt.Errorf("missing plugins config")
+	}
+	logConfig, ok := plugins["log"].(map[string]interface{})
+	if !ok {
+		return "", func() {}, fmt.Errorf("missing plugins.log config")
+	}
+	writers, ok := logConfig["default"].([]interface{})
+	if !ok {
+		return "", func() {}, fmt.Errorf("missing plugins.log.default writers")
+	}
+
+	filtered := make([]interface{}, 0, len(writers))
+	for _, item := range writers {
+		writer, ok := item.(map[string]interface{})
+		if ok && strings.EqualFold(fmt.Sprint(writer["writer"]), "file") {
+			continue
+		}
+		filtered = append(filtered, item)
+	}
+	logConfig["default"] = filtered
+
+	data, err = yaml.Marshal(config)
+	if err != nil {
+		return "", func() {}, err
+	}
+	tempFile, err := os.CreateTemp("", "aig-trpc-console-log-*.yaml")
+	if err != nil {
+		return "", func() {}, err
+	}
+	name := tempFile.Name()
+	if _, err := tempFile.Write(data); err != nil {
+		_ = tempFile.Close()
+		_ = os.Remove(name)
+		return "", func() {}, err
+	}
+	if err := tempFile.Close(); err != nil {
+		_ = os.Remove(name)
+		return "", func() {}, err
+	}
+	return name, func() { _ = os.Remove(name) }, nil
 }
 
 // GetTrpcConfig 获取trpc配置
