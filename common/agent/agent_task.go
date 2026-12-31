@@ -121,6 +121,7 @@ func (m *AgentTask) Execute(ctx context.Context, request TaskRequest, callbacks 
 	argv = append(argv, "-m", params.EvalModel.Model)
 	argv = append(argv, "-k", params.EvalModel.ApiKey)
 	argv = append(argv, "-u", params.EvalModel.BaseUrl)
+	argv = append(argv, "--auth_scheme", "raw")
 	argv = append(argv, "--agent_provider", tmpFile.Name())
 	argv = append(argv, "--language", language)
 	argv = append(argv, "--aig-mode")

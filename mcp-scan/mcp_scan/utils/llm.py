@@ -41,11 +41,29 @@ class LLM:
         base_url: str,
         context_window: int | None = None,
         stream_timeout: float = 300,
+        auth_scheme: str = "bearer",
     ):
+        if auth_scheme not in {"bearer", "raw"}:
+            raise ValueError("auth_scheme must be 'bearer' or 'raw'")
+
         self.model = model
         self.api_key = api_key
         self.base_url = base_url
-        self.client = openai.OpenAI(api_key=self.api_key, base_url=self.base_url, timeout=60)
+
+        # Raw mode sends the token as the exact Authorization header value.
+        # Passing api_key="" stops the OpenAI SDK from adding a "Bearer " prefix.
+        client_api_key = api_key
+        default_headers = None
+        if auth_scheme == "raw":
+            client_api_key = ""
+            default_headers = {"Authorization": api_key}
+
+        self.client = openai.OpenAI(
+            api_key=client_api_key,
+            base_url=self.base_url,
+            timeout=60,
+            default_headers=default_headers,
+        )
         # 用于估算压缩阈值，不依赖接口动态返回模型规格。
         self.context_window = context_window
         self.stream_timeout = stream_timeout

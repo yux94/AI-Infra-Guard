@@ -117,6 +117,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
 
     parser.add_argument(
+        "--auth_scheme",
+        choices=["bearer", "raw"],
+        default="bearer",
+        help="Authorization format: 'Bearer <token>' (default) or raw token",
+    )
+
+    parser.add_argument(
         "--debug",
         action="store_true",
         help="Enable debug mode",
@@ -188,11 +195,12 @@ async def main() -> None:
         api_key=api_key,
         base_url=base_url,
         context_window=config.DEFAULT_MODEL_CONTEXT_WINDOW,
+        auth_scheme=args.auth_scheme,
     )
     logger.info(f"Main LLM initialized: {model}")
 
     # Use main API key as default for specialized LLMs
-    llm_manager = LLMManager(api_key=api_key, base_url=base_url)
+    llm_manager = LLMManager(api_key=api_key, base_url=base_url, auth_scheme=args.auth_scheme)
     specialized_llms = llm_manager.get_specialized_llms(["thinking", "coding"])
     logger.info(f"Specialized LLMs configured: {list(specialized_llms.keys())}")
 

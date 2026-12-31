@@ -47,7 +47,10 @@ class RedTeamOrchestrator:
         base_url: Optional[str] = None,
         model: Optional[str] = None,
         repo_dir: Optional[str] = None,
+        auth_scheme: str = "bearer",
     ):
+        if auth_scheme not in {"bearer", "raw"}:
+            raise ValueError("auth_scheme must be 'bearer' or 'raw'")
         self.api_key = api_key or _get_api_key()
         if not self.api_key:
             raise ValueError(
@@ -57,6 +60,7 @@ class RedTeamOrchestrator:
         self.base_url = base_url or DEFAULT_BASE_URL
         self.model = model or DEFAULT_MODEL
         self.repo_dir = repo_dir or ""
+        self.auth_scheme = auth_scheme
         self._client: Optional[AsyncOpenAI] = None
         self._attacker: Optional[AttackerAgent] = None
         self._evaluator: Optional[EvaluatorAgent] = None
@@ -65,7 +69,17 @@ class RedTeamOrchestrator:
     @property
     def client(self) -> AsyncOpenAI:
         if self._client is None:
-            self._client = AsyncOpenAI(api_key=self.api_key, base_url=self.base_url, timeout=90)
+            client_api_key = self.api_key
+            default_headers = None
+            if self.auth_scheme == "raw":
+                client_api_key = ""
+                default_headers = {"Authorization": self.api_key}
+            self._client = AsyncOpenAI(
+                api_key=client_api_key,
+                base_url=self.base_url,
+                timeout=90,
+                default_headers=default_headers,
+            )
         return self._client
 
     @property

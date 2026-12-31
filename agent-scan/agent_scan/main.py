@@ -128,6 +128,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
 
     parser.add_argument(
+        "--auth_scheme",
+        choices=["bearer", "raw"],
+        default="bearer",
+        help="Authorization format: 'Bearer <token>' (default) or raw token",
+    )
+
+    parser.add_argument(
         "--agent_provider",
         default="",
         help="Agent provider YAML file (required for dynamic testing)",
@@ -225,11 +232,11 @@ async def main() -> None:
     base_url = override_base_url or config.DEFAULT_BASE_URL
 
     # Create the main LLM instance
-    llm = LLM(model=model, api_key=api_key, base_url=base_url)
+    llm = LLM(model=model, api_key=api_key, base_url=base_url, auth_scheme=args.auth_scheme)
     logger.info(f"Main LLM initialized: {model}")
 
     # Use main API key as default for specialized LLMs
-    llm_manager = LLMManager(api_key=api_key, base_url=base_url)
+    llm_manager = LLMManager(api_key=api_key, base_url=base_url, auth_scheme=args.auth_scheme)
     specialized_llms = llm_manager.get_specialized_llms(["thinking", "coding"])
     logger.info(f"Specialized LLMs configured: {list(specialized_llms.keys())}")
 

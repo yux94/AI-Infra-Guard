@@ -78,3 +78,36 @@ def test_chat_stream_stops_heartbeat_only_response_after_deadline(monkeypatch):
     with pytest.raises(TimeoutError, match="300-second deadline"):
         llm.chat_stream([{"role": "user", "content": "test"}])
     assert response.closed
+
+
+def test_raw_auth_scheme_sends_exact_token(monkeypatch):
+    captured = {}
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    monkeypatch.setattr("mcp_scan.utils.llm.openai.OpenAI", FakeClient)
+    LLM(model="test-model", api_key="raw-token", base_url="http://127.0.0.1:9/v1", auth_scheme="raw")
+
+    assert captured["api_key"] == ""
+    assert captured["default_headers"] == {"Authorization": "raw-token"}
+
+
+def test_bearer_auth_scheme_keeps_sdk_default_header(monkeypatch):
+    captured = {}
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    monkeypatch.setattr("mcp_scan.utils.llm.openai.OpenAI", FakeClient)
+    LLM(model="test-model", api_key="sk-test", base_url="http://127.0.0.1:9/v1")
+
+    assert captured["api_key"] == "sk-test"
+    assert captured.get("default_headers") is None
+
+
+def test_invalid_auth_scheme_is_rejected():
+    with pytest.raises(ValueError, match="auth_scheme"):
+        LLM(model="test-model", api_key="k", base_url="http://127.0.0.1:9/v1", auth_scheme="invalid")

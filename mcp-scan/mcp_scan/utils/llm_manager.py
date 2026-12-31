@@ -60,16 +60,18 @@ class LLMManager:
         },
     }
 
-    def __init__(self, api_key: str, base_url: str = None):
+    def __init__(self, api_key: str, base_url: str = None, auth_scheme: str = "bearer"):
         """
         初始化LLM管理器
 
         Args:
             api_key: 主 API 密钥（作为默认值）
             base_url: 主 API 基础URL（作为默认值，如果不提供则使用 config.DEFAULT_BASE_URL）
+            auth_scheme: Authorization 格式：bearer 或 raw（裸 token）
         """
         self.default_api_key = api_key
         self.default_base_url = base_url or config.DEFAULT_BASE_URL
+        self.auth_scheme = auth_scheme
         self._llm_instances: dict[str, LLM] = {}
         self._custom_configs: dict[str, dict] = {}
 
@@ -139,6 +141,7 @@ class LLMManager:
                 api_key=api_key,
                 base_url=base_url,
                 context_window=context_window,
+                auth_scheme=self.auth_scheme,
             )
             self._llm_instances[purpose] = llm
             logger.info(
@@ -208,19 +211,24 @@ def get_global_manager() -> LLMManager | None:
     return _global_manager
 
 
-def init_global_manager(api_key: str, base_url: str = "https://openrouter.ai/api/v1") -> LLMManager:
+def init_global_manager(
+    api_key: str,
+    base_url: str = "https://openrouter.ai/api/v1",
+    auth_scheme: str = "bearer",
+) -> LLMManager:
     """
     初始化全局LLM管理器
 
     Args:
         api_key: API密钥
         base_url: API基础URL
+        auth_scheme: Authorization 格式：bearer 或 raw（裸 token）
 
     Returns:
         LLM管理器实例
     """
     global _global_manager
-    _global_manager = LLMManager(api_key, base_url)
+    _global_manager = LLMManager(api_key, base_url, auth_scheme=auth_scheme)
     return _global_manager
 
 

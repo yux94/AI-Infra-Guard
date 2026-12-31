@@ -138,6 +138,7 @@ func (s *SkillTask) Execute(ctx context.Context, request TaskRequest, callbacks 
 	argv = append(argv, "--model", params.Model.Model)
 	argv = append(argv, "--base_url", params.Model.BaseUrl)
 	argv = append(argv, "--api_key", params.Model.Token)
+	argv = append(argv, "--auth_scheme", "raw")
 	argv = append(argv, "--prompt", params.Content)
 	argv = append(argv, "--debug")
 	argv = append(argv, "--aig-mode")

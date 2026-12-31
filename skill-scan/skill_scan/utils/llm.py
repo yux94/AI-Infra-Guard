@@ -55,16 +55,30 @@ class LLM:
         context_window: int | None = None,
         default_headers: dict | None = None,
         stream_timeout: float = 300,
+        auth_scheme: str = "bearer",
     ):
+        if auth_scheme not in {"bearer", "raw"}:
+            raise ValueError("auth_scheme must be 'bearer' or 'raw'")
+
         self.model = model
         self.model_name = model
         self.api_key = api_key
         self.base_url = base_url
+
+        # OpenAI SDK 2.8.1 allows api_key="" and then emits no default
+        # Authorization header. This lets raw mode send the token without
+        # an SDK-added "Bearer " prefix.
+        request_headers = dict(default_headers or {})
+        client_api_key = api_key
+        if auth_scheme == "raw":
+            client_api_key = ""
+            request_headers["Authorization"] = api_key
+
         self.client = openai.OpenAI(
-            api_key=self.api_key,
+            api_key=client_api_key,
             base_url=self.base_url,
             timeout=60,
-            default_headers=default_headers if default_headers else None,
+            default_headers=request_headers or None,
         )
         self.context_window = context_window
         self.stream_timeout = stream_timeout
